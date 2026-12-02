@@ -9,6 +9,7 @@ router.post("/refresh", authController.refresh);
 
 router.post("/logout", protect, authController.logout);
 router.get("/me", protect, authController.getMe);
+router.get("/users", protect, authController.listUsers);
 router.get("/sessions", protect, authController.getSessions);
 router.delete("/sessions", protect, authController.revokeOtherSessions);
 router.delete("/sessions/:id", protect, authController.revokeSession);

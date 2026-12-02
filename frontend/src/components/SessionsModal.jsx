@@ -109,7 +109,7 @@ export default function SessionsModal({ isOpen, onClose }) {
             <div>
               <h2 className="text-lg font-semibold text-white">Active Sessions</h2>
               <p className="text-xs text-slate-400">
-                Every login creates a server-verified JWT session. Revoke access anytime.
+                See where your account is currently signed in and revoke access anytime.
               </p>
             </div>
           </div>

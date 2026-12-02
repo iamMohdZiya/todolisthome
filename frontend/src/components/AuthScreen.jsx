@@ -66,7 +66,7 @@ export default function AuthScreen() {
         <div className="lg:col-span-6 space-y-6 text-left px-1">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-medium text-indigo-300">
             <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-            PulseQueue Personal Command Center
+            Cadence Workspace
           </div>
 
           <div className="space-y-3">
@@ -77,8 +77,8 @@ export default function AuthScreen() {
               </span>
             </h1>
             <p className="text-sm sm:text-base text-slate-400 leading-relaxed max-w-lg">
-              Sign in to access your private urgency queue, log client bugs, and
-              manage active JWT sessions across all your devices.
+              Sign in to access your private urgency queue, track client issues,
+              and manage your signed-in devices from one calm workspace.
             </p>
           </div>
 
@@ -117,10 +117,10 @@ export default function AuthScreen() {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-white">
-                  Session-Backed JWT Security
+                  Multi-Device Session Control
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Token rotation with server-verified sessions and one-click remote sign-out.
+                  View signed-in devices anytime and revoke access remotely in one click.
                 </p>
               </div>
             </div>
@@ -265,7 +265,7 @@ export default function AuthScreen() {
             </form>
 
             <p className="mt-6 text-center text-[11px] text-slate-500">
-              Protected by JWT access + refresh rotation &amp; MongoDB session verification
+              Private personal workspace &bull; Encrypted sign-in &amp; device control
             </p>
           </div>
         </div>

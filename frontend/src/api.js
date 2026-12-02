@@ -106,14 +106,21 @@ export const authApi = {
     request("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   logout: () => request("/auth/logout", { method: "POST" }),
   me: () => request("/auth/me"),
+  users: (q) =>
+    request(q ? `/auth/users?q=${encodeURIComponent(q)}` : "/auth/users"),
   sessions: () => request("/auth/sessions"),
   revokeSession: (id) => request(`/auth/sessions/${id}`, { method: "DELETE" }),
   revokeOtherSessions: () => request("/auth/sessions", { method: "DELETE" }),
 };
 
 export const tasksApi = {
-  list: (status) =>
-    request(status ? `/tasks?status=${encodeURIComponent(status)}` : "/tasks"),
+  list: (status, scope) => {
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (scope) params.set("scope", scope);
+    const qs = params.toString();
+    return request(qs ? `/tasks?${qs}` : "/tasks");
+  },
   create: (payload) =>
     request("/tasks", { method: "POST", body: JSON.stringify(payload) }),
   update: (id, payload) =>

@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { Calendar, Clock, Pin, UserCheck, X } from "lucide-react";
+import { Calendar, Clock, Pin, UserCheck, Users, X } from "lucide-react";
 
 const PRESETS = [15, 30, 45, 60, 120];
 
-export default function TaskModal({ isOpen, onClose, onCreateTask }) {
+export default function TaskModal({
+  isOpen,
+  onClose,
+  onCreateTask,
+  users = [],
+  currentUser,
+}) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [assigneeId, setAssigneeId] = useState("");
   const [taskDate, setTaskDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   );
@@ -25,6 +32,22 @@ export default function TaskModal({ isOpen, onClose, onCreateTask }) {
 
   if (!isOpen) return null;
 
+  const otherUsers = users.filter(
+    (u) => String(u.id) !== String(currentUser?.id)
+  );
+  const effectiveAssigneeId = assigneeId || currentUser?.id || "";
+
+  const handleAssigneeChange = (nextId) => {
+    setAssigneeId(nextId);
+    const isDelegating =
+      nextId && String(nextId) !== String(currentUser?.id);
+    if (isDelegating && !assignedBy.trim() && currentUser?.name) {
+      setAssignedBy(currentUser.name);
+    } else if (!isDelegating && assignedBy === currentUser?.name) {
+      setAssignedBy("");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim() || submitting) return;
@@ -34,6 +57,7 @@ export default function TaskModal({ isOpen, onClose, onCreateTask }) {
       await onCreateTask({
         title: title.trim(),
         description: description.trim(),
+        assigneeId: effectiveAssigneeId || undefined,
         taskDate,
         assignedBy: assignedBy.trim(),
         durationMinutes: mins,
@@ -42,6 +66,7 @@ export default function TaskModal({ isOpen, onClose, onCreateTask }) {
       });
       setTitle("");
       setDescription("");
+      setAssigneeId("");
       setTaskDate(new Date().toISOString().slice(0, 10));
       setAssignedBy("");
       setDurationMinutes(30);
@@ -65,7 +90,7 @@ export default function TaskModal({ isOpen, onClose, onCreateTask }) {
           <div>
             <h2 className="text-lg font-semibold text-white">Add Timed Task</h2>
             <p className="text-xs text-slate-400">
-              Start a countdown timer that auto-ranks by urgency
+              Start a countdown timer for yourself or assign to a teammate
             </p>
           </div>
           <button
@@ -88,9 +113,35 @@ export default function TaskModal({ isOpen, onClose, onCreateTask }) {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Review auth token rotation PR"
+              placeholder="e.g. Finalize Q4 client proposal"
               className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
+              <Users className="h-3.5 w-3.5 text-indigo-400" />
+              Assign To User
+            </label>
+            <select
+              value={effectiveAssigneeId}
+              onChange={(e) => handleAssigneeChange(e.target.value)}
+              className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            >
+              <option value={currentUser?.id || ""}>
+                Myself ({currentUser?.name || "Current user"})
+              </option>
+              {otherUsers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.email})
+                </option>
+              ))}
+            </select>
+            {otherUsers.length === 0 && (
+              <p className="text-[11px] text-slate-500">
+                Other registered accounts will appear here when created.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -195,7 +246,11 @@ export default function TaskModal({ isOpen, onClose, onCreateTask }) {
               disabled={submitting}
               className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-xs sm:text-sm font-semibold text-white shadow-md shadow-indigo-950/60 hover:brightness-110 disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? "Starting..." : "Start Task Timer"}
+              {submitting
+                ? "Assigning..."
+                : String(effectiveAssigneeId) !== String(currentUser?.id)
+                  ? "Assign Task"
+                  : "Start Task Timer"}
             </button>
           </div>
         </form>

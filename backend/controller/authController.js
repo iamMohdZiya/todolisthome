@@ -223,6 +223,40 @@ exports.getMe = async (req, res) => {
   });
 };
 
+// GET /api/auth/users - List workspace users for task assignment
+exports.listUsers = async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    const filter = q
+      ? {
+          $or: [
+            { name: { $regex: q, $options: "i" } },
+            { email: { $regex: q, $options: "i" } },
+          ],
+        }
+      : {};
+
+    const users = await User.find(filter)
+      .select("name email avatarColor")
+      .sort({ name: 1 })
+      .lean();
+
+    res.status(200).json({
+      count: users.length,
+      users: users.map((u) => ({
+        id: u._id,
+        name: u.name,
+        email: u.email,
+        avatarColor: u.avatarColor,
+      })),
+    });
+  } catch (err) {
+    res
+      .status(500)
+      .json({ message: "Failed to load users", error: err.message });
+  }
+};
+
 // GET /api/auth/sessions
 exports.getSessions = async (req, res) => {
   try {

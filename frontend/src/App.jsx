@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Sparkles, X } from "lucide-react";
-import { issuesApi, tasksApi } from "./api";
+import { authApi, issuesApi, tasksApi } from "./api";
 import { useAuth } from "./context/useAuth";
 import AuthScreen from "./components/AuthScreen";
 import Navbar from "./components/Navbar";
@@ -16,16 +16,20 @@ const TASK_TABS = [
   { id: "active", label: "Active" },
   { id: "completed", label: "Completed" },
   { id: "all", label: "All" },
+  { id: "delegated", label: "Assigned by Me" },
 ];
 
 export default function App() {
   const { user, isAuthenticated, isBootstrapping, logout } = useAuth();
 
   const [tasks, setTasks] = useState([]);
+  const [delegatedTasks, setDelegatedTasks] = useState([]);
+  const [workspaceUsers, setWorkspaceUsers] = useState([]);
   const [issues, setIssues] = useState([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   // Home screen filters & modals
   const [taskTab, setTaskTab] = useState("active");
@@ -41,19 +45,29 @@ export default function App() {
       if (!active) return;
       if (!isAuthenticated) {
         setTasks([]);
+        setDelegatedTasks([]);
+        setWorkspaceUsers([]);
         setIssues([]);
         setError("");
+        setNotice("");
         setLoadingData(false);
         return;
       }
 
       setLoadingData(true);
       setError("");
-      Promise.all([tasksApi.list("all"), issuesApi.list()])
-        .then(([taskRes, issueRes]) => {
+      Promise.all([
+        tasksApi.list("all"),
+        tasksApi.list("all", "delegated"),
+        issuesApi.list(),
+        authApi.users(),
+      ])
+        .then(([taskRes, delegatedRes, issueRes, usersRes]) => {
           if (!active) return;
           setTasks(taskRes.tasks || []);
+          setDelegatedTasks(delegatedRes.tasks || []);
           setIssues(issueRes.issues || []);
+          setWorkspaceUsers(usersRes.users || []);
         })
         .catch((err) => {
           if (active) {
@@ -94,11 +108,15 @@ export default function App() {
 
   const visibleTasks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    const filtered = tasks.filter((task) => {
+    const sourceList = taskTab === "delegated" ? delegatedTasks : tasks;
+
+    const filtered = sourceList.filter((task) => {
       if (taskTab === "active" && task.status === "completed") return false;
       if (taskTab === "completed" && task.status !== "completed") return false;
       if (query) {
-        const hay = `${task.title} ${task.description || ""} ${task.assignedBy || ""}`.toLowerCase();
+        const hay = `${task.title} ${task.description || ""} ${
+          task.assignedBy || ""
+        } ${task.user?.name || ""}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
       return true;
@@ -113,13 +131,29 @@ export default function App() {
       const remB = getUrgencyMeta(b, nowMs).remainingMs;
       return remA - remB;
     });
-  }, [tasks, taskTab, searchQuery, nowMs]);
+  }, [tasks, delegatedTasks, taskTab, searchQuery, nowMs]);
+
+  const replaceTaskInState = (updated) => {
+    setTasks((prev) => prev.map((t) => (t._id === updated._id ? updated : t)));
+    setDelegatedTasks((prev) =>
+      prev.map((t) => (t._id === updated._id ? updated : t))
+    );
+  };
 
   const handleCreateTask = async (payload) => {
     try {
       setError("");
+      setNotice("");
       const { task } = await tasksApi.create(payload);
-      setTasks((prev) => [task, ...prev]);
+      const assigneeId = String(task.user?._id || task.user || "");
+      if (assigneeId && assigneeId !== String(user?.id)) {
+        setDelegatedTasks((prev) => [task, ...prev]);
+        setNotice(
+          `Assigned "${task.title}" to ${task.user?.name || "teammate"}.`
+        );
+      } else {
+        setTasks((prev) => [task, ...prev]);
+      }
     } catch (err) {
       setError(err.message);
       throw err;
@@ -131,7 +165,7 @@ export default function App() {
       const { task: updated } = await tasksApi.update(task._id, {
         isPinned: !task.isPinned,
       });
-      setTasks((prev) => prev.map((t) => (t._id === task._id ? updated : t)));
+      replaceTaskInState(updated);
     } catch (err) {
       setError(err.message);
     }
@@ -142,7 +176,7 @@ export default function App() {
       const { task: updated } = await tasksApi.update(id, {
         extendMinutes: extraMins,
       });
-      setTasks((prev) => prev.map((t) => (t._id === id ? updated : t)));
+      replaceTaskInState(updated);
     } catch (err) {
       setError(err.message);
     }
@@ -153,7 +187,7 @@ export default function App() {
       const { task: updated } = await tasksApi.update(id, {
         status: "completed",
       });
-      setTasks((prev) => prev.map((t) => (t._id === id ? updated : t)));
+      replaceTaskInState(updated);
     } catch (err) {
       setError(err.message);
     }
@@ -164,7 +198,7 @@ export default function App() {
       const { task: updated } = await tasksApi.update(id, {
         status: "pending",
       });
-      setTasks((prev) => prev.map((t) => (t._id === id ? updated : t)));
+      replaceTaskInState(updated);
     } catch (err) {
       setError(err.message);
     }
@@ -174,6 +208,7 @@ export default function App() {
     try {
       await tasksApi.remove(id);
       setTasks((prev) => prev.filter((t) => t._id !== id));
+      setDelegatedTasks((prev) => prev.filter((t) => t._id !== id));
     } catch (err) {
       setError(err.message);
     }
@@ -263,6 +298,19 @@ export default function App() {
           </div>
         )}
 
+        {notice && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-950/55 px-4 py-3 text-xs sm:text-sm text-emerald-200">
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setNotice("")}
+              className="rounded-lg p-1 text-emerald-300 hover:bg-emerald-900/50 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         <StatsBar
           activeCount={stats.activeCount}
           urgentCount={stats.urgentCount}
@@ -295,19 +343,24 @@ export default function App() {
 
             {/* Search & Status Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950/75 p-1 self-start">
+              <div className="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-950/75 p-1 self-start">
                 {TASK_TABS.map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setTaskTab(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all cursor-pointer ${
                       taskTab === tab.id
                         ? "bg-indigo-600/90 text-white shadow-sm"
                         : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
                     {tab.label}
+                    {tab.id === "delegated" && delegatedTasks.length > 0 && (
+                      <span className="rounded-full bg-white/15 px-1.5 py-0.2 text-[10px] font-semibold">
+                        {delegatedTasks.length}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -337,7 +390,9 @@ export default function App() {
                       ? "No tasks match your search."
                       : taskTab === "completed"
                         ? "No completed tasks yet."
-                        : "Your active queue is clear. Add a task or promote an issue."}
+                        : taskTab === "delegated"
+                          ? "You haven't assigned any tasks to other users yet."
+                          : "Your active queue is clear. Add a task or promote an issue."}
                   </p>
                   {taskTab !== "completed" && !searchQuery && (
                     <button
@@ -346,7 +401,9 @@ export default function App() {
                       className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-4 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Create Your First Task
+                      {taskTab === "delegated"
+                        ? "Assign a Task"
+                        : "Create Your First Task"}
                     </button>
                   )}
                 </div>
@@ -356,6 +413,7 @@ export default function App() {
                     key={task._id}
                     task={task}
                     nowMs={nowMs}
+                    isDelegatedView={taskTab === "delegated"}
                     onTogglePin={handleTogglePin}
                     onExtendTimer={handleExtendTimer}
                     onComplete={handleCompleteTask}
@@ -384,6 +442,8 @@ export default function App() {
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
         onCreateTask={handleCreateTask}
+        users={workspaceUsers}
+        currentUser={user}
       />
 
       <IssueModal

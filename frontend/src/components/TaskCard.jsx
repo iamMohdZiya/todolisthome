@@ -8,6 +8,7 @@ import {
   PinOff,
   Plus,
   RotateCcw,
+  Send,
   Trash2,
   UserCheck,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { formatCountdown, getUrgencyMeta } from "../utils/urgency";
 export default function TaskCard({
   task,
   nowMs,
+  isDelegatedView = false,
   onTogglePin,
   onExtendTimer,
   onComplete,
@@ -25,6 +27,13 @@ export default function TaskCard({
   const isCompleted = task.status === "completed";
   const meta = getUrgencyMeta(task, nowMs);
   const progressPercent = Math.round(meta.urgency * 100);
+  const givenByLabel =
+    task.assignedBy ||
+    (task.createdBy &&
+    String(task.createdBy._id || task.createdBy) !==
+      String(task.user?._id || task.user)
+      ? task.createdBy.name
+      : "");
 
   return (
     <div
@@ -50,11 +59,18 @@ export default function TaskCard({
                 {task.linkedIssue.clientOrModule || "Client Bug"}
               </span>
             )}
-            {task.assignedBy && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300 border border-slate-700/80">
-                <UserCheck className="h-3 w-3 text-indigo-300" />
-                Given by {task.assignedBy}
+            {isDelegatedView ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-indigo-500/20 px-2 py-0.5 text-[11px] font-medium text-indigo-200 border border-indigo-500/35">
+                <Send className="h-3 w-3 text-indigo-300" />
+                Assigned to {task.user?.name || "Teammate"}
               </span>
+            ) : (
+              givenByLabel && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-800/90 px-2 py-0.5 text-[11px] text-slate-300 border border-slate-700/80">
+                  <UserCheck className="h-3 w-3 text-indigo-300" />
+                  Given by {givenByLabel}
+                </span>
+              )
             )}
           </div>
 

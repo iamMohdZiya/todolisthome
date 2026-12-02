@@ -121,6 +121,7 @@ exports.promoteIssueToTask = async (req, res) => {
 
     const createdTask = await Task.create({
       user: req.user._id,
+      createdBy: req.user._id,
       title: `[Bug] ${issue.title}`,
       description: issue.description,
       taskDate: issue.reportedDate || new Date(),
@@ -138,10 +139,14 @@ exports.promoteIssueToTask = async (req, res) => {
     await issue.save();
 
     const [task, populatedIssue] = await Promise.all([
-      Task.findById(createdTask._id).populate(
-        "linkedIssue",
-        "title severity status clientOrModule reportedBy reportedDate"
-      ),
+      Task.findById(createdTask._id).populate([
+        { path: "user", select: "name email avatarColor" },
+        { path: "createdBy", select: "name email avatarColor" },
+        {
+          path: "linkedIssue",
+          select: "title severity status clientOrModule reportedBy reportedDate",
+        },
+      ]),
       Issue.findById(issue._id).populate("linkedTask", "title deadline status"),
     ]);
 
