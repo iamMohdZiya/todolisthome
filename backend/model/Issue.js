@@ -2,6 +2,12 @@ const mongoose = require("mongoose");
 
 const issueSchema = new mongoose.Schema(
   {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
     title: {
       type: String,
       required: [true, "Issue title is required"],
@@ -17,6 +23,12 @@ const issueSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "General",
+    },
+    reportedBy: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
     },
     severity: {
       type: String,
@@ -46,5 +58,7 @@ const issueSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+issueSchema.index({ user: 1, status: 1, reportedDate: -1 });
 
 module.exports = mongoose.model("Issue", issueSchema);

@@ -1,6 +1,9 @@
 const express = require("express");
 const router = express.Router();
 const issueController = require("../controller/issueController");
+const { protect } = require("../middleware/authMiddleware");
+
+router.use(protect);
 
 router.route("/").get(issueController.getIssues).post(issueController.createIssue);
 router

@@ -3,6 +3,12 @@ const mongoose = require("mongoose");
 
 const taskSchema = new mongoose.Schema(
   {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
     title: {
       type: String,
       required: [true, "Task title is required"],
@@ -12,6 +18,16 @@ const taskSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
+      default: "",
+    },
+    taskDate: {
+      type: Date,
+      default: Date.now,
+    },
+    assignedBy: {
+      type: String,
+      trim: true,
+      maxlength: 100,
       default: "",
     },
     durationMinutes: {
@@ -46,5 +62,7 @@ const taskSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+taskSchema.index({ user: 1, status: 1, isPinned: -1, deadline: 1 });
 
 module.exports = mongoose.model("Task", taskSchema);

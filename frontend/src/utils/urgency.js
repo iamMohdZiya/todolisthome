@@ -1,41 +1,61 @@
 export function getUrgencyMeta(task, nowMs) {
+  if (task.status === "completed") {
+    return {
+      remainingMs: 0,
+      urgency: 1,
+      isOverdue: false,
+      isCritical: false,
+      isWarning: false,
+      cardClasses:
+        "bg-slate-900/55 border-emerald-500/25 hover:border-emerald-500/40 opacity-85",
+      badgeClasses:
+        "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+      barClasses: "bg-emerald-500",
+      label: "Completed",
+    };
+  }
+
   const deadlineMs = new Date(task.deadline).getTime();
-  const createdMs = new Date(task.createdAt || Date.now() - task.durationMinutes * 60000).getTime();
+  const createdMs = new Date(
+    task.createdAt || Date.now() - task.durationMinutes * 60000
+  ).getTime();
 
   const totalSpan = Math.max(deadlineMs - createdMs, 60 * 1000);
   const remainingMs = deadlineMs - nowMs;
 
-  // 0 = fresh task, 1 = at or past deadline
   const elapsedRatio = 1 - remainingMs / totalSpan;
   const urgency = Math.max(0, Math.min(1, elapsedRatio));
 
   const isOverdue = remainingMs <= 0;
-  const isCritical = !isOverdue && (remainingMs <= 10 * 60 * 1000 || urgency >= 0.8);
-  const isWarning = !isOverdue && !isCritical && (remainingMs <= 30 * 60 * 1000 || urgency >= 0.5);
+  const isCritical =
+    !isOverdue && (remainingMs <= 10 * 60 * 1000 || urgency >= 0.8);
+  const isWarning =
+    !isOverdue &&
+    !isCritical &&
+    (remainingMs <= 30 * 60 * 1000 || urgency >= 0.5);
 
   let cardClasses =
-    "bg-slate-900/90 border-sky-500/40 hover:border-sky-400/70";
+    "bg-slate-900/75 border-slate-800 hover:border-indigo-400/50";
   let badgeClasses = "bg-sky-500/15 text-sky-300 border-sky-500/30";
-  let barClasses = "bg-sky-400";
+  let barClasses = "bg-gradient-to-r from-sky-400 to-indigo-400";
   let label = "On Track";
 
   if (isOverdue) {
     cardClasses =
-      "bg-red-950/90 border-red-500 ring-2 ring-red-500/40 animate-pulse";
-    badgeClasses = "bg-red-500/25 text-red-200 border-red-400/50";
-    barClasses = "bg-red-500";
+      "bg-rose-950/65 border-rose-500/75 ring-1 ring-rose-500/40 shadow-lg shadow-rose-950/40";
+    badgeClasses = "bg-rose-500/25 text-rose-200 border-rose-400/50";
+    barClasses = "bg-gradient-to-r from-rose-500 to-red-400";
     label = "Overdue";
   } else if (isCritical) {
     cardClasses =
-      "bg-red-900/65 border-red-500/80 shadow-lg shadow-red-950/50";
-    badgeClasses = "bg-red-500/20 text-red-300 border-red-500/40";
-    barClasses = "bg-red-500";
+      "bg-rose-950/40 border-rose-500/55 shadow-lg shadow-rose-950/30";
+    badgeClasses = "bg-rose-500/20 text-rose-300 border-rose-500/40";
+    barClasses = "bg-gradient-to-r from-orange-500 to-rose-500";
     label = "Critical";
   } else if (isWarning) {
-    cardClasses =
-      "bg-amber-950/55 border-amber-500/60";
+    cardClasses = "bg-amber-950/35 border-amber-500/45";
     badgeClasses = "bg-amber-500/20 text-amber-300 border-amber-500/40";
-    barClasses = "bg-amber-400";
+    barClasses = "bg-gradient-to-r from-amber-400 to-orange-400";
     label = "Heating Up";
   }
 

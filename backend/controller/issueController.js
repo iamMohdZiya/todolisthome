@@ -1,12 +1,10 @@
-
-
 const Issue = require("../model/Issue");
 const Task = require("../model/Task");
 
-// GET /api/issues
+// GET /api/issues - User-scoped issues
 exports.getIssues = async (req, res) => {
   try {
-    const filter = {};
+    const filter = { user: req.user._id };
     if (req.query.status) filter.status = req.query.status;
     if (req.query.severity) filter.severity = req.query.severity;
 
@@ -23,14 +21,28 @@ exports.getIssues = async (req, res) => {
 // POST /api/issues
 exports.createIssue = async (req, res) => {
   try {
-    const { title, description, clientOrModule, severity, reportedDate } = req.body;
-
-    const issue = await Issue.create({
+    const {
       title,
       description,
       clientOrModule,
+      reportedBy,
       severity,
-      reportedDate: reportedDate ? new Date(reportedDate) : new Date(),
+      reportedDate,
+    } = req.body;
+
+    const parsedDate = reportedDate ? new Date(reportedDate) : new Date();
+    if (isNaN(parsedDate.getTime())) {
+      return res.status(400).json({ message: "Invalid reported date" });
+    }
+
+    const issue = await Issue.create({
+      user: req.user._id,
+      title,
+      description,
+      clientOrModule,
+      reportedBy: String(reportedBy || "").trim(),
+      severity,
+      reportedDate: parsedDate,
     });
 
     res.status(201).json({ issue });
@@ -42,10 +54,28 @@ exports.createIssue = async (req, res) => {
 // PATCH /api/issues/:id
 exports.updateIssue = async (req, res) => {
   try {
-    const issue = await Issue.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
+    const allowedFields = [
+      "title",
+      "description",
+      "clientOrModule",
+      "reportedBy",
+      "severity",
+      "status",
+      "reportedDate",
+      "resolutionNotes",
+    ];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
+
+    const issue = await Issue.findOneAndUpdate(
+      { _id: req.params.id, user: req.user._id },
+      updates,
+      { new: true, runValidators: true }
+    ).populate("linkedTask", "title deadline status");
 
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
@@ -60,7 +90,10 @@ exports.updateIssue = async (req, res) => {
 // DELETE /api/issues/:id
 exports.deleteIssue = async (req, res) => {
   try {
-    const issue = await Issue.findByIdAndDelete(req.params.id);
+    const issue = await Issue.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user._id,
+    });
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
     }
@@ -70,10 +103,13 @@ exports.deleteIssue = async (req, res) => {
   }
 };
 
-// POST /api/issues/:id/promote - Turn a client issue into a timed To-Do task
+// POST /api/issues/:id/promote - Turn user's issue into a timed To-Do task
 exports.promoteIssueToTask = async (req, res) => {
   try {
-    const issue = await Issue.findById(req.params.id);
+    const issue = await Issue.findOne({
+      _id: req.params.id,
+      user: req.user._id,
+    });
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
     }
@@ -83,24 +119,36 @@ exports.promoteIssueToTask = async (req, res) => {
       ? new Date(req.body.deadline)
       : new Date(Date.now() + mins * 60 * 1000);
 
-    const task = await Task.create({
+    const createdTask = await Task.create({
+      user: req.user._id,
       title: `[Bug] ${issue.title}`,
       description: issue.description,
+      taskDate: issue.reportedDate || new Date(),
+      assignedBy: issue.reportedBy || "",
       durationMinutes: mins,
       deadline,
       isPinned: issue.severity === "blocker" || issue.severity === "high",
       linkedIssue: issue._id,
     });
 
-    issue.linkedTask = task._id;
+    issue.linkedTask = createdTask._id;
     if (issue.status === "open") {
       issue.status = "in_progress";
     }
     await issue.save();
 
-    res.status(201).json({ task, issue });
+    const [task, populatedIssue] = await Promise.all([
+      Task.findById(createdTask._id).populate(
+        "linkedIssue",
+        "title severity status clientOrModule reportedBy reportedDate"
+      ),
+      Issue.findById(issue._id).populate("linkedTask", "title deadline status"),
+    ]);
+
+    res.status(201).json({ task, issue: populatedIssue });
   } catch (err) {
-    res.status(400).json({ message: "Failed to promote issue to task", error: err.message });
+    res
+      .status(400)
+      .json({ message: "Failed to promote issue to task", error: err.message });
   }
 };
-
