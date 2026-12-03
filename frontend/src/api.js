@@ -1,4 +1,4 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const BASE_URL = import.meta.env.VITE_API_URL || "https://todolisthome.vercel.app/api";
 
 const ACCESS_TOKEN_KEY = "pq_access_token";
 const REFRESH_TOKEN_KEY = "pq_refresh_token";
