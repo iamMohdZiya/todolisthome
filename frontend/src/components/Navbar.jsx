@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Bug,
-  Clock,
-  LogOut,
-  Plus,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { Bug, Clock, LogOut, Plus, ShieldCheck } from "lucide-react";
 
 function getInitials(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -23,82 +16,110 @@ export default function Navbar({
   onOpenSessions,
   onLogout,
 }) {
+  const nowDate = new Date(nowMs);
+
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#07090f]/80 backdrop-blur-xl">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090b]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-2.5">
         {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-950/60">
-            <Sparkles className="h-5 w-5 text-white" />
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 shadow-sm shadow-indigo-950/50">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4 text-white"
+              aria-hidden="true"
+            >
+              <circle
+                cx="12"
+                cy="12"
+                r="8.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeDasharray="40 14"
+                strokeLinecap="round"
+              />
+              <path
+                d="M12 7.5V12L15 14"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-white">
-                Cadence
-              </h1>
-              <span className="hidden sm:inline-flex items-center rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
-                Workspace
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">
-              Urgency queue &amp; client issue tracker
-            </p>
+          <div className="flex items-baseline gap-2">
+            <h1 className="text-sm sm:text-base font-semibold tracking-tight text-white">
+              Cadence
+            </h1>
+            <span className="hidden sm:inline text-xs text-zinc-500">
+              / Task &amp; Issue Operations
+            </span>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {/* Live Clock */}
-          <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 font-mono text-xs text-slate-300 tabular-nums">
-            <Clock className="h-3.5 w-3.5 text-indigo-400" />
-            {new Date(nowMs).toLocaleTimeString()}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Live Date & Clock */}
+          <div className="hidden lg:flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#111115] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 tabular-nums">
+            <Clock className="h-3.5 w-3.5 text-zinc-400" />
+            <span className="text-zinc-500">
+              {nowDate.toLocaleDateString(undefined, {
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+            <span className="text-zinc-600">&bull;</span>
+            <span>{nowDate.toLocaleTimeString()}</span>
           </div>
 
-          {/* Add Task Button */}
           <button
             type="button"
             onClick={onOpenAddTask}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-md shadow-indigo-950/60 hover:brightness-110 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors cursor-pointer"
           >
-            <Plus className="h-4 w-4" />
-            Add Task
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Task</span>
+            <kbd className="hidden md:inline-block rounded bg-indigo-500/60 px-1 py-0.2 font-mono text-[10px] text-indigo-100">
+              N
+            </kbd>
           </button>
 
-          {/* Add Issue Button */}
           <button
             type="button"
             onClick={onOpenAddIssue}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs sm:text-sm font-semibold text-amber-200 hover:bg-amber-500/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
           >
-            <Bug className="h-4 w-4 text-amber-300" />
-            Add Issue
+            <Bug className="h-3.5 w-3.5 text-amber-400" />
+            <span>Log Issue</span>
           </button>
 
-          {/* Sessions Button */}
           <button
             type="button"
             onClick={onOpenSessions}
             title="Manage active sessions"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-200 hover:border-emerald-500/40 hover:text-emerald-200 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#111115] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-white/[0.16] hover:text-white transition-colors cursor-pointer"
           >
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
             <span className="hidden sm:inline">Sessions</span>
           </button>
 
+          <div className="h-5 w-px bg-white/[0.08] hidden sm:block" />
+
           {/* User Profile & Logout */}
-          <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 pl-2 pr-1.5 py-1">
+          <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#111115] pl-1.5 pr-1 py-1">
             <div
-              className={`flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br ${
+              className={`flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br ${
                 user?.avatarColor || "from-indigo-500 to-violet-600"
-              } text-[11px] font-bold text-white`}
+              } text-[10px] font-semibold text-white`}
             >
               {getInitials(user?.name)}
             </div>
-            <div className="hidden lg:block text-left pr-1">
-              <div className="text-xs font-medium text-white leading-tight">
+            <div className="hidden xl:block text-left pr-1">
+              <div className="text-xs font-medium text-zinc-100 leading-tight">
                 {user?.name}
               </div>
-              <div className="text-[10px] text-slate-400 leading-tight">
+              <div className="text-[10px] text-zinc-500 leading-tight">
                 {user?.email}
               </div>
             </div>
@@ -106,10 +127,10 @@ export default function Navbar({
               type="button"
               onClick={onLogout}
               title="Sign out"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-400 hover:bg-rose-500/15 hover:text-rose-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Logout</span>
+              <span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </div>

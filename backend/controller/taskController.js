@@ -5,6 +5,7 @@ const User = require("../model/User");
 const TASK_POPULATE = [
   { path: "user", select: "name email avatarColor" },
   { path: "createdBy", select: "name email avatarColor" },
+  { path: "progressUpdates.updatedBy", select: "name email avatarColor" },
   {
     path: "linkedIssue",
     select: "title severity status clientOrModule reportedBy reportedDate",
@@ -160,29 +161,122 @@ exports.updateTask = async (req, res) => {
       updates.durationMinutes = existing.durationMinutes + extraMins;
     }
 
+    if (req.body.progress !== undefined) {
+      const parsedProgress = Number(req.body.progress);
+      if (Number.isNaN(parsedProgress)) {
+        return res.status(400).json({ message: "Invalid progress value" });
+      }
+      updates.progress = Math.max(0, Math.min(100, Math.round(parsedProgress)));
+    }
+
+    if (req.body.progressNote !== undefined) {
+      updates.progressNote = String(req.body.progressNote).trim().slice(0, 300);
+    }
+
+    let nextStatus = updates.status || existing.status;
+    let nextProgress =
+      updates.progress !== undefined ? updates.progress : existing.progress ?? 0;
+
     if (updates.status === "completed") {
+      nextProgress = 100;
+      updates.progress = 100;
       updates.completedAt = req.body.completedAt
         ? new Date(req.body.completedAt)
         : new Date();
-    } else if (updates.status && updates.status !== "completed") {
+    } else if (
+      updates.progress === 100 &&
+      updates.status === undefined
+    ) {
+      nextStatus = "completed";
+      updates.status = "completed";
+      updates.completedAt = new Date();
+    } else if (
+      updates.status === "pending" &&
+      existing.status === "completed" &&
+      req.body.progress === undefined &&
+      existing.progress === 100
+    ) {
+      nextProgress = 0;
+      updates.progress = 0;
       updates.completedAt = null;
+    } else {
+      if (
+        updates.progress !== undefined &&
+        nextProgress > 0 &&
+        nextProgress < 100 &&
+        nextStatus === "pending" &&
+        updates.status === undefined
+      ) {
+        nextStatus = "in_progress";
+        updates.status = "in_progress";
+      }
+      if (updates.status && updates.status !== "completed") {
+        updates.completedAt = null;
+      }
     }
 
-    const task = await Task.findByIdAndUpdate(existing._id, updates, {
+    const progressChanged =
+      updates.progress !== undefined && updates.progress !== (existing.progress ?? 0);
+    const noteChanged =
+      updates.progressNote !== undefined &&
+      updates.progressNote !== (existing.progressNote || "");
+    const statusChanged =
+      updates.status !== undefined && updates.status !== existing.status;
+
+    const updateDoc = { $set: updates };
+    if (progressChanged || noteChanged || statusChanged) {
+      const now = new Date();
+      updates.progressUpdatedAt = now;
+      updateDoc.$push = {
+        progressUpdates: {
+          $each: [
+            {
+              progress: nextProgress,
+              status: nextStatus,
+              note:
+                updates.progressNote !== undefined
+                  ? updates.progressNote
+                  : existing.progressNote || "",
+              updatedBy: req.user._id,
+              createdAt: now,
+            },
+          ],
+          $slice: -20,
+        },
+      };
+    }
+
+    const updatedRaw = await Task.findByIdAndUpdate(existing._id, updateDoc, {
       new: true,
       runValidators: true,
-    }).populate(TASK_POPULATE);
+    });
 
-    if (
-      task.status === "completed" &&
-      task.linkedIssue &&
-      req.body.resolveLinkedIssue
-    ) {
-      await Issue.findOneAndUpdate(
-        { _id: task.linkedIssue._id || task.linkedIssue, user: req.user._id },
-        { status: "resolved" }
-      );
+    if (updatedRaw.linkedIssue) {
+      const ownerIds = [existing.user, existing.createdBy].filter(Boolean);
+      if (
+        updatedRaw.status === "completed" &&
+        req.body.resolveLinkedIssue !== false
+      ) {
+        await Issue.findOneAndUpdate(
+          { _id: updatedRaw.linkedIssue, user: { $in: ownerIds } },
+          { status: "resolved" }
+        );
+      } else if (
+        existing.status === "completed" &&
+        updatedRaw.status !== "completed"
+      ) {
+        await Issue.findOneAndUpdate(
+          {
+            _id: updatedRaw.linkedIssue,
+            user: { $in: ownerIds },
+            status: "resolved",
+          },
+          { status: "in_progress" }
+        );
+      }
     }
+
+    const task = await Task.findById(updatedRaw._id).populate(TASK_POPULATE);
 
     res.status(200).json({ task });
   } catch (err) {

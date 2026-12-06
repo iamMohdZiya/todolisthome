@@ -94,61 +94,61 @@ export default function SessionsModal({ isOpen, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="pq-glass-elevated w-full max-w-xl rounded-3xl p-6 pq-animate-in"
+        className="pq-glass-elevated flex w-full max-w-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl pq-animate-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/30 p-2.5 text-emerald-300">
-              <ShieldCheck className="h-5 w-5" />
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.08] px-5 pt-4 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 p-2 text-emerald-400">
+              <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">Active Sessions</h2>
-              <p className="text-xs text-slate-400">
-                See where your account is currently signed in and revoke access anytime.
+              <h2 className="text-base font-semibold text-white">Active Sessions</h2>
+              <p className="text-xs text-zinc-400">
+                Review signed-in devices and revoke access remotely.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/[0.06] hover:text-white cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3.5 py-2.5 text-xs text-rose-200">
-            {error}
-          </div>
-        )}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-2.5">
+          {error && (
+            <div className="mb-3 rounded-lg border border-rose-500/35 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200">
+              {error}
+            </div>
+          )}
 
-        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
           {loading ? (
-            <div className="py-10 text-center text-xs text-slate-400">
+            <div className="py-10 text-center text-xs text-zinc-400">
               Loading active sessions...
             </div>
           ) : sessions.length === 0 ? (
-            <div className="py-10 text-center text-xs text-slate-500">
+            <div className="py-10 text-center text-xs text-zinc-500">
               No active sessions found.
             </div>
           ) : (
             sessions.map((session) => (
               <div
                 key={session.id}
-                className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
+                className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 ${
                   session.isCurrent
-                    ? "border-emerald-500/40 bg-emerald-950/20"
-                    : "border-slate-800 bg-slate-950/70"
+                    ? "border-emerald-500/30 bg-emerald-500/[0.05]"
+                    : "border-white/[0.07] bg-[#0c0c10]"
                 }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="rounded-xl bg-slate-800/80 p-2 text-slate-300 shrink-0">
+                  <div className="rounded-lg bg-white/[0.05] p-2 text-zinc-300 shrink-0">
                     <Laptop className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -157,12 +157,12 @@ export default function SessionsModal({ isOpen, onClose }) {
                         {formatDeviceLabel(session.userAgent)}
                       </span>
                       {session.isCurrent && (
-                        <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                          Current Session
+                        <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                          Current
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
                       Last active: {new Date(session.lastActiveAt).toLocaleString()}
                       {session.ipAddress ? ` • ${session.ipAddress}` : ""}
                     </p>
@@ -172,7 +172,7 @@ export default function SessionsModal({ isOpen, onClose }) {
                 <button
                   type="button"
                   onClick={() => handleRevoke(session.id)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-rose-900/60 bg-rose-950/40 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-900/50 shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20 shrink-0 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   {session.isCurrent ? "Sign Out" : "Revoke"}
@@ -182,8 +182,8 @@ export default function SessionsModal({ isOpen, onClose }) {
           )}
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-slate-800 pt-4">
-          <span className="text-xs text-slate-500">
+        <div className="flex shrink-0 items-center justify-between border-t border-white/[0.08] px-5 py-3 bg-[#111115]">
+          <span className="text-xs text-zinc-500">
             {sessions.length} active {sessions.length === 1 ? "session" : "sessions"}
           </span>
           <div className="flex items-center gap-2">
@@ -191,16 +191,16 @@ export default function SessionsModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={handleRevokeOthers}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/20 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20 cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Sign Out Other Devices
+                Sign Out Others
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 cursor-pointer"
+              className="rounded-lg border border-white/[0.1] px-3.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.06] cursor-pointer"
             >
               Done
             </button>

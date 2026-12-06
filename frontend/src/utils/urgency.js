@@ -7,10 +7,11 @@ export function getUrgencyMeta(task, nowMs) {
       isCritical: false,
       isWarning: false,
       cardClasses:
-        "bg-slate-900/55 border-emerald-500/25 hover:border-emerald-500/40 opacity-85",
+        "bg-[#121216] border-white/[0.06] border-l-2 border-l-emerald-500/60 opacity-75 hover:opacity-95",
       badgeClasses:
-        "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-      barClasses: "bg-emerald-500",
+        "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
+      dotClasses: "bg-emerald-400",
+      barClasses: "bg-emerald-500/75",
       label: "Completed",
     };
   }
@@ -35,28 +36,33 @@ export function getUrgencyMeta(task, nowMs) {
     (remainingMs <= 30 * 60 * 1000 || urgency >= 0.5);
 
   let cardClasses =
-    "bg-slate-900/75 border-slate-800 hover:border-indigo-400/50";
-  let badgeClasses = "bg-sky-500/15 text-sky-300 border-sky-500/30";
-  let barClasses = "bg-gradient-to-r from-sky-400 to-indigo-400";
+    "bg-[#141419] border-white/[0.08] border-l-2 border-l-sky-500/70 hover:border-white/[0.15]";
+  let badgeClasses = "bg-sky-500/10 text-sky-300 border-sky-500/25";
+  let dotClasses = "bg-sky-400";
+  let barClasses = "bg-sky-400/80";
   let label = "On Track";
 
   if (isOverdue) {
     cardClasses =
-      "bg-rose-950/65 border-rose-500/75 ring-1 ring-rose-500/40 shadow-lg shadow-rose-950/40";
-    badgeClasses = "bg-rose-500/25 text-rose-200 border-rose-400/50";
-    barClasses = "bg-gradient-to-r from-rose-500 to-red-400";
+      "bg-[#161317] border-rose-500/30 border-l-2 border-l-rose-500 hover:border-rose-500/45";
+    badgeClasses = "bg-rose-500/15 text-rose-300 border-rose-500/30";
+    dotClasses = "bg-rose-400";
+    barClasses = "bg-rose-500";
     label = "Overdue";
   } else if (isCritical) {
     cardClasses =
-      "bg-rose-950/40 border-rose-500/55 shadow-lg shadow-rose-950/30";
-    badgeClasses = "bg-rose-500/20 text-rose-300 border-rose-500/40";
-    barClasses = "bg-gradient-to-r from-orange-500 to-rose-500";
+      "bg-[#161316] border-orange-500/25 border-l-2 border-l-orange-500 hover:border-orange-500/40";
+    badgeClasses = "bg-orange-500/15 text-orange-300 border-orange-500/30";
+    dotClasses = "bg-orange-400";
+    barClasses = "bg-orange-500";
     label = "Critical";
   } else if (isWarning) {
-    cardClasses = "bg-amber-950/35 border-amber-500/45";
-    badgeClasses = "bg-amber-500/20 text-amber-300 border-amber-500/40";
-    barClasses = "bg-gradient-to-r from-amber-400 to-orange-400";
-    label = "Heating Up";
+    cardClasses =
+      "bg-[#151417] border-amber-500/20 border-l-2 border-l-amber-400/80 hover:border-amber-500/35";
+    badgeClasses = "bg-amber-500/10 text-amber-300 border-amber-500/25";
+    dotClasses = "bg-amber-400";
+    barClasses = "bg-amber-400";
+    label = "Due Soon";
   }
 
   return {
@@ -67,6 +73,7 @@ export function getUrgencyMeta(task, nowMs) {
     isWarning,
     cardClasses,
     badgeClasses,
+    dotClasses,
     barClasses,
     label,
   };

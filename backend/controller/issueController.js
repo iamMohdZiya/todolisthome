@@ -90,13 +90,17 @@ exports.updateIssue = async (req, res) => {
 // DELETE /api/issues/:id
 exports.deleteIssue = async (req, res) => {
   try {
-    const issue = await Issue.findOneAndDelete({
+    const issue = await Issue.findOne({
       _id: req.params.id,
       user: req.user._id,
     });
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
     }
+    if (issue.status === "resolved") {
+      return res.status(400).json({ message: "Resolved bugs cannot be deleted" });
+    }
+    await Issue.deleteOne({ _id: issue._id, user: req.user._id });
     res.status(200).json({ message: "Issue deleted" });
   } catch (err) {
     res.status(500).json({ message: "Failed to delete issue", error: err.message });
@@ -112,6 +116,11 @@ exports.promoteIssueToTask = async (req, res) => {
     });
     if (!issue) {
       return res.status(404).json({ message: "Issue not found" });
+    }
+    if (issue.status === "resolved") {
+      return res
+        .status(400)
+        .json({ message: "Resolved bugs cannot be escalated again" });
     }
 
     const mins = Number(req.body.durationMinutes) || 45;

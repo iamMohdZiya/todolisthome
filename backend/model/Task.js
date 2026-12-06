@@ -56,6 +56,39 @@ const taskSchema = new mongoose.Schema(
       default: "pending",
       index: true,
     },
+    progress: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: 0,
+    },
+    progressNote: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
+    progressUpdatedAt: {
+      type: Date,
+      default: null,
+    },
+    progressUpdates: [
+      {
+        progress: { type: Number, min: 0, max: 100, required: true },
+        status: {
+          type: String,
+          enum: ["pending", "in_progress", "completed"],
+          required: true,
+        },
+        note: { type: String, trim: true, maxlength: 300, default: "" },
+        updatedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+          default: null,
+        },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     linkedIssue: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Issue",
